@@ -187,11 +187,12 @@ No public-base-URL env var — the SPA derives it from `window.location.origin`.
 
 **Tracker augmentation:** on startup (and every `STREAM_TRACKERS_REFRESH`) the Go
 service fetches the public tracker lists, parses/dedups them, and applies them to
-each new torrent via `Torrent.AddTrackers` (one tracker per BEP-12 tier) to widen
-peer discovery and boost speed. Fetching is best-effort — if all lists fail, streaming
-still works via the magnet's own trackers + DHT. Default lists:
+each new stream session and download-manager torrent via `AddTrackers` (one
+tracker per BEP-12 tier) to widen peer discovery and boost speed. Fetching is
+best-effort — if all lists fail, streaming and downloads still work via the
+magnet's own trackers + DHT. Default lists:
 `cf.trackerslist.com/all.txt`, `ngosang.github.io/trackerslist/trackers_all_http.txt`,
-`raw.githubusercontent.com/hezhijie0327/Trackerslist/…/trackerslist_tracker.txt`.
+`raw.githubusercontent.com/hezhijie0327/Trackerslist/refs/heads/main/dist/tracker.txt`.
 
 ### 4.7 Frontend (React) additions
 

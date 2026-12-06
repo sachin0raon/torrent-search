@@ -115,6 +115,9 @@ func main() {
 		cancel()
 		trackers.StartRefresh(cfg.TrackersRefresh)
 		mgr.SetTrackerProvider(trackers)
+		if downloadMgr != nil {
+			downloadMgr.SetTrackerProvider(trackers)
+		}
 	}
 
 	handler := stream.NewHandler(mgr, cfg)
