@@ -91,6 +91,7 @@ type DownloadManager struct {
 	downloadDir  string
 	category     string
 	pollInterval time.Duration
+	trackers     TrackerProvider // optional; nil means no extra trackers
 
 	// unselectedTimeout and now back PurgeUnselected's idle sweep (Decision
 	// #26) — see StartGC.
@@ -150,6 +151,10 @@ func newDownloadManagerWithAPI(api qbtAPI, remoteRoot, downloadDir, category str
 
 // SetClock overrides the clock used for the unselected-timeout check (tests only).
 func (m *DownloadManager) SetClock(now func() time.Time) { m.now = now }
+
+// SetTrackerProvider attaches a source of extra trackers, applied to each newly
+// added download to widen peer discovery.
+func (m *DownloadManager) SetTrackerProvider(p TrackerProvider) { m.trackers = p }
 
 // StartGC launches the background sweep that removes torrents no file has
 // ever been selected for (PurgeUnselected), every interval. The context
@@ -323,6 +328,8 @@ func (m *DownloadManager) AddTorrent(ctx context.Context, link, clientID string,
 			tagCancel()
 		}
 
+		m.addTrackers(ctx, hash)
+
 		// Already-tracked torrents skip the zero-all-priorities step.
 		poll := m.choosePoll(autoStart, alreadyTracked)
 		if info, ready := poll(ctx, hash); ready {
@@ -358,6 +365,8 @@ func (m *DownloadManager) AddTorrent(ctx context.Context, link, clientID string,
 			tagCancel()
 		}
 
+		m.addTrackers(ctx, hash)
+
 		poll := m.choosePoll(autoStart, alreadyTracked)
 		if info, ready := poll(ctx, hash); ready {
 			return info, nil
@@ -366,6 +375,27 @@ func (m *DownloadManager) AddTorrent(ctx context.Context, link, clientID string,
 
 	default:
 		return DownloadInfo{}, ErrDownloadInvalidURL
+	}
+}
+
+// addTrackers merges the configured public tracker lists into a download,
+// best-effort — same posture as the streaming engine's tracker augmentation.
+func (m *DownloadManager) addTrackers(ctx context.Context, hash string) {
+	if m.trackers == nil || hash == "" {
+		return
+	}
+	tiers := m.trackers.Tiers()
+	if len(tiers) == 0 {
+		return
+	}
+	urls := make([]string, 0, len(tiers))
+	for _, tier := range tiers {
+		urls = append(urls, tier...)
+	}
+	addCtx, cancel := context.WithTimeout(ctx, apiTimeout)
+	defer cancel()
+	if err := m.api.AddTrackersCtx(addCtx, hash, strings.Join(urls, "\n")); err != nil {
+		log.Printf("streamer: download add trackers hash=%.8s: %v", hash, err)
 	}
 }
 

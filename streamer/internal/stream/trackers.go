@@ -17,7 +17,7 @@ import (
 var DefaultTrackerURLs = []string{
 	"https://cf.trackerslist.com/all.txt",
 	"https://ngosang.github.io/trackerslist/trackers_all_http.txt",
-	"https://raw.githubusercontent.com/hezhijie0327/Trackerslist/main/trackerslist_tracker.txt",
+	"https://raw.githubusercontent.com/hezhijie0327/Trackerslist/refs/heads/main/dist/tracker.txt",
 }
 
 // TrackerSource fetches and caches public tracker announce URLs, refreshing them
